@@ -117,9 +117,9 @@ crc_fit(
 
   `NULL` (no misclassification) or a named list with one element per
   categorical variable subject to misclassification. Each name must be a
-  column of `data` used in `capture_formula` or `outcome_formula`, and
-  that column must be a factor or a character vector without missing
-  values. Each element is a list with the following components:
+  column of `data` used in `capture_formula`, and that column must be a
+  factor or a character vector without missing values. Each element is a
+  list with the following components:
 
   - `matrix` – a square confusion matrix whose row and column names
     contain the same category levels in the same order. Rows correspond
