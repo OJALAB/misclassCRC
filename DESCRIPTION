@@ -1,18 +1,34 @@
 Package: misclassCRC
 Title: Capture-Recapture Models with Latent Classes and Error Correction
 Version: 0.0.1
-Authors@R: 
+Authors@R: c(
     person(
         given = "Adam",
         family = "Struzik",
         role = c("aut", "cre"),
         email = "adastr5@st.amu.edu.pl",
         comment = c(ORCID = "0009-0002-2547-482X")
+    ),
+    person(
+        given = "National Science Centre, Poland",
+        role = "fnd",
+        comment = "OPUS 27 grant no. 2024/53/B/HS4/01580"
     )
-Description: Capture-recapture models with latent classes
-    and error correction. To be extended.
+    )
+Description: Estimates the size of a population and the total of a count
+    outcome by combining several linked data sources with log-linear
+    capture-recapture models. The models may include latent classes, as in
+    Baffour et al. (2021) <doi:10.2478/jos-2021-0030>, and correct
+    for misclassification of categorical covariates using known confusion
+    matrices. The outcome follows a zero-truncated Poisson or negative
+    binomial distribution and may be missing, right-censored, or
+    interval-censored, following Brännäs (1992) <doi:10.2307/2349006>.
+    Parameters are estimated with an expectation-maximization (EM) algorithm,
+    and estimates are available for the whole population and for
+    subpopulations.
 License: GPL-3
 Encoding: UTF-8
+Language: en-US
 URL: https://ojalab.ue.poznan.pl/misclassCRC/,
     https://github.com/OJALAB/misclassCRC
 BugReports: https://github.com/OJALAB/misclassCRC/issues
