@@ -30,8 +30,10 @@ the public inputs, parses capture indicators, outcomes, formulas, and
 misclassification specifications, performs cross-component compatibility
 checks, constructs the model matrices, and initializes the state weights and
 capture-cell counts. It returns an object of class
-\texttt{crcfit\_preparation} containing the prepared model components and the
-validated fitting settings.
+\texttt{crc\_preparation} containing the prepared model components and the
+validated fitting settings. The class was previously named
+\texttt{crcfit\_preparation}; it was renamed to follow the \texttt{crc\_}
+prefix of all other internal classes.
 
 \texttt{crc\_fit()} records the matched call and delegates preparation to
 \texttt{prepare\_crc()}. It transfers the prepared components into its local
@@ -435,6 +437,14 @@ data, sets \texttt{fitted = TRUE}, and returns an object of class
 returned with its non-convergence indicator and a warning is issued. This
 keeps the last estimates available for diagnostic inspection.
 
+Retaining the input data was checked for its memory cost. For about 13,000
+observed units, two latent classes, and one misclassified variable with five
+levels, the input data accounted for about 7\% of the fitted object, while
+\texttt{model\_matrices} and \texttt{em\_fit} accounted for most of the
+remainder because of the expanded observation states. The input data are
+therefore retained; they are used by the print and summary methods and may be
+needed by future methods such as \texttt{update()} or bootstrap procedures.
+
 \subsection{Convergence criterion}
 
 For iteration $t$, the loop calculates
@@ -461,6 +471,7 @@ iteration has infinite change because no preceding E-step output exists. State
 probabilities are compared directly because zero is admissible.
 
 \section{Prediction interface}
+\label{sec:prediction}
 
 The S3 method \texttt{predict.crc\_fit()} produces overall estimates of the
 population size and, when an outcome model was fitted, the total outcome. Its
@@ -524,6 +535,30 @@ negative-binomial first-moment identities. Survival probabilities, their
 ratios, and their differences are evaluated on the log scale. In particular,
 \texttt{log\_sub\_crc()} is used for interval probabilities to avoid unstable
 subtraction in the right tail.
+
+For the negative-binomial model, the survival probabilities of $W$ and
+$W^\star$ are evaluated with \texttt{nb\_log\_survival\_crc()}, the helper
+also used by \texttt{outcome\_loglik\_crc()}. In its mean--dispersion
+parametrization, the shifted distribution has mean $\mu(1+\sigma)$ and
+dispersion $\sigma/(1+\sigma)$, which is equivalent to size $r+1$ and mean
+$\mu(r+1)/r$. Since the product of mean and dispersion is the same for $W$
+and $W^\star$, both use the Poisson limit under the same condition,
+$\sigma\mu\leq\sqrt{\epsilon_{\mathrm{mach}}}$. The helper also evaluates
+$S(0;\mu)$ without cancellation. Prediction and fitting therefore use the
+same tail calculations.
+
+Previously, prediction called \texttt{pnbinom()} directly. A comparison with
+direct summation showed that this was accurate for ordinary parameter
+values, but it returned \texttt{NaN} for dispersions $\sigma\leq10^{-19}$
+combined with means $\mu\geq1000$, which would propagate to the outcome
+total. It also produced \texttt{pbeta()} underflow warnings for dispersions
+up to about $3\times10^{-4}$; these warnings are suppressed in the
+outcome-model M-step but were passed to the user by
+\texttt{predict.crc\_fit()}. The current implementation returns finite values
+in these cases and produces considerably fewer such warnings. Dispersions
+close to zero arise in practice when the outcome is not overdispersed; for
+example, the help-page example of \texttt{crc\_fit()} gives
+$\widehat\sigma\approx1.2\times10^{-5}$.
 
 For an observed state $s$, the outcome contribution is
 $\widehat\tau_s v_s^{\mathrm{imp}}$. For an all-zero cell $c$, the outcome
@@ -659,6 +694,43 @@ a future vignette. Equations use plain-text alternatives in
 page passes \texttt{tools::checkRd()}, and the package passes
 \texttt{R CMD check --as-cran}; the only note concerns the unavailability of
 \texttt{pandoc} on the local machine.
+
+\subsection{Help page of \texttt{predict.crc\_fit()}}
+
+The help page of \texttt{predict.crc\_fit()} is deliberately concise. It
+contains:
+
+\begin{itemize}
+  \item a description stating that the function estimates the population
+  size and, when an outcome model was fitted, the outcome total, either for
+  the whole population or for subpopulations defined by categorical variables
+  or latent classes;
+  \item a description of the \texttt{by} argument with the examples
+  \texttt{\textasciitilde group} and
+  \texttt{\textasciitilde group + .latent} and the grouping rules enforced by
+  the function: grouping variables must be categorical variables from
+  \texttt{capture\_formula} other than capture indicators, and
+  \texttt{.latent} requires \texttt{latent\_classes > 1};
+  \item a \texttt{@return} section listing the components of the
+  \texttt{crc\_pred} object, including the contents of \texttt{by\_groups};
+  \item an example that simulates a population with three sources and a
+  character covariate, right-censors outcomes as ``5 or more'' through the
+  lower--upper form of \texttt{outcome}, fits the model, computes and
+  summarizes grouped estimates, and prints the true population size, outcome
+  total, and group totals for comparison. It runs in about 0.25 seconds.
+\end{itemize}
+
+The estimators are not repeated on the help page; they are described in
+Section~\ref{sec:prediction} of this specification and in the separate note on
+prediction and imputation. The generated help page passes
+\texttt{tools::checkRd()}, and \texttt{R CMD check} reports no warnings.
+
+\subsection{Package description}
+
+The \texttt{Description} field of the \texttt{DESCRIPTION} file now starts
+with the subject of the package, ``Capture-recapture models with latent
+classes and error correction'', instead of ``An R package for'', in line with
+CRAN conventions.
 
 \subsection{Cross-references}
 
@@ -806,17 +878,18 @@ squared error for the overall population size and outcome total.
 
 The core fitting and prediction paths, together with the complete set of
 print and summary methods for fitted and predicted objects and their tests, are
-now in place. The help page of \texttt{crc\_fit()} is complete, and the
-alignment of categorical levels has been corrected. Development should
-continue with the following main steps.
+now in place. The help pages of \texttt{crc\_fit()} and
+\texttt{predict.crc\_fit()} are complete, the alignment of categorical levels
+has been corrected, and prediction uses the same numerically stable
+negative-binomial tail calculations as the outcome likelihood. Development
+should continue with the following main steps.
 
 \begin{enumerate}
-  \item Expand the documentation of \texttt{predict.crc\_fit()} with details
-  of the estimators, the grouping rules, and an example. Description
-  paragraphs added to existing documentation blocks must precede their
-  \texttt{@family} tags.
   \item Add regression tests for unused factor levels and character
   covariates to \texttt{inst/tinytest/}.
+  \item Add a regression test verifying that prediction with a
+  negative-binomial dispersion close to zero returns finite estimates without
+  warnings.
   \item Record the correction of the categorical-level handling in
   \texttt{NEWS.md}.
   \item Add vignettes, including a description of the EM algorithm, and
@@ -825,7 +898,7 @@ continue with the following main steps.
 \end{enumerate}
 
 EM updates must follow the accompanying paper and simulation implementation.
-The next development step is to expand the user-facing documentation of
-\texttt{predict.crc\_fit()}.
+The next development step is to add the regression tests for unused factor
+levels and character covariates.
 
 \end{document}

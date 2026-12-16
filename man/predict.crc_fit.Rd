@@ -9,26 +9,63 @@
 \arguments{
 \item{object}{An object of class \code{"crc_fit"}.}
 
-\item{by}{\code{NULL} or a one-sided formula specifying grouping variables.
-Grouping variables must be non-capture categorical variables included in the
-capture model. \code{.latent} may be used when the model has multiple
-latent classes.}
+\item{by}{\code{NULL} or a one-sided formula with grouping variables joined by
+\code{+}, e.g., \code{~ group} or \code{~ group + .latent}. Grouping variables must be
+categorical variables from \code{capture_formula} other than capture indicators,
+and \code{.latent} requires \code{latent_classes > 1}.}
 
 \item{...}{Additional arguments. Currently unused.}
 }
 \value{
-An object of class \code{"crc_pred"}, represented as a list containing:
+An object of class \code{"crc_pred"}, i.e., a list with the following components:
 \itemize{
 \item \code{population_size} -- the estimated population size,
 \item \code{outcome_total} -- the estimated outcome total (or \code{NULL}
 when no outcome model was fitted),
-\item \code{by_groups} -- a \code{data.table} containing grouped estimates
-(or \code{NULL} when \code{by = NULL}).
+\item \code{by_groups} -- a \code{data.table} with one row per group, containing the
+grouping variables and the grouped estimates (or \code{NULL} when \code{by = NULL}).
 }
 }
 \description{
 Computes estimates of the population size and,
-when an outcome model was fitted, the total outcome.
+when an outcome model was fitted, the outcome total from
+a fitted capture-recapture model, either for the whole population
+or for subpopulations defined by categorical variables or latent classes.
+}
+\examples{
+set.seed(123)
+N <- 1000
+population <- data.frame(
+  source_1 = rbinom(N, 1, 0.5),
+  source_2 = rbinom(N, 1, 0.4),
+  source_3 = rbinom(N, 1, 0.3),
+  group = sample(c("a", "b"), N, replace = TRUE)
+)
+population$outcome <- 1 + rpois(N, ifelse(population$group == "a", 1, 3))
+
+# Keep only the captured units and right-censor outcomes as "5 or more"
+sources <- c("source_1", "source_2", "source_3")
+data <- population[rowSums(population[, sources]) > 0, ]
+data$lower <- pmin(data$outcome, 5)
+data$upper <- ifelse(data$outcome >= 5, Inf, data$outcome)
+
+# Fit a capture-recapture model
+fit <- crc_fit(
+  data,
+  captures = ~ source_1 + source_2 + source_3,
+  capture_formula = ~ source_1 + source_2 + source_3 + group,
+  outcome = c(lower = "lower", upper = "upper"),
+  outcome_formula = ~ group
+)
+
+prediction <- predict(fit, by = ~ group)
+prediction
+summary(prediction)
+
+# True values for comparison
+c(population_size = N, outcome_total = sum(population$outcome))
+tapply(population$outcome, population$group, sum)
+
 }
 \seealso{
 Other fitting functions:

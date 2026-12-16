@@ -1,23 +1,59 @@
 #' Predict Population Size and Outcome Total
 #' 
 #' Computes estimates of the population size and,
-#' when an outcome model was fitted, the total outcome.
+#' when an outcome model was fitted, the outcome total from
+#' a fitted capture-recapture model, either for the whole population
+#' or for subpopulations defined by categorical variables or latent classes.
 #' 
 #' @param object An object of class `"crc_fit"`.
-#' @param by `NULL` or a one-sided formula specifying grouping variables.
-#' Grouping variables must be non-capture categorical variables included in the
-#' capture model. `.latent` may be used when the model has multiple
-#' latent classes.
+#' @param by `NULL` or a one-sided formula with grouping variables joined by
+#' `+`, e.g., `~ group` or `~ group + .latent`. Grouping variables must be
+#' categorical variables from `capture_formula` other than capture indicators,
+#' and `.latent` requires `latent_classes > 1`.
 #' @param ... Additional arguments. Currently unused.
 #' 
 #' @return
-#' An object of class `"crc_pred"`, represented as a list containing:
+#' An object of class `"crc_pred"`, i.e., a list with the following components:
 #' 
 #' - `population_size` -- the estimated population size,
 #' - `outcome_total` -- the estimated outcome total (or `NULL`
 #' when no outcome model was fitted),
-#' - `by_groups` -- a `data.table` containing grouped estimates
-#' (or `NULL` when `by = NULL`).
+#' - `by_groups` -- a `data.table` with one row per group, containing the
+#' grouping variables and the grouped estimates (or `NULL` when `by = NULL`).
+#' 
+#' @examples
+#' set.seed(123)
+#' N <- 1000
+#' population <- data.frame(
+#'   source_1 = rbinom(N, 1, 0.5),
+#'   source_2 = rbinom(N, 1, 0.4),
+#'   source_3 = rbinom(N, 1, 0.3),
+#'   group = sample(c("a", "b"), N, replace = TRUE)
+#' )
+#' population$outcome <- 1 + rpois(N, ifelse(population$group == "a", 1, 3))
+#' 
+#' # Keep only the captured units and right-censor outcomes as "5 or more"
+#' sources <- c("source_1", "source_2", "source_3")
+#' data <- population[rowSums(population[, sources]) > 0, ]
+#' data$lower <- pmin(data$outcome, 5)
+#' data$upper <- ifelse(data$outcome >= 5, Inf, data$outcome)
+#' 
+#' # Fit a capture-recapture model
+#' fit <- crc_fit(
+#'   data,
+#'   captures = ~ source_1 + source_2 + source_3,
+#'   capture_formula = ~ source_1 + source_2 + source_3 + group,
+#'   outcome = c(lower = "lower", upper = "upper"),
+#'   outcome_formula = ~ group
+#' )
+#' 
+#' prediction <- predict(fit, by = ~ group)
+#' prediction
+#' summary(prediction)
+#' 
+#' # True values for comparison
+#' c(population_size = N, outcome_total = sum(population$outcome))
+#' tapply(population$outcome, population$group, sum)
 #' 
 #' @import data.table
 #' 
@@ -84,12 +120,10 @@ predict.crc_fit <- function(
       if (object$outcome_dist == "ztpois") {
         return(ppois(q, lambda = mu, lower.tail = FALSE, log.p = TRUE))
       }
-      size <- 1 / sigma
       if (shifted) {
-        mu <- mu * (size + 1) / size
-        size <- size + 1
+        return(nb_log_survival_crc(q, mu * (1 + sigma), sigma / (1 + sigma)))
       }
-      pnbinom(q, mu = mu, size = size, lower.tail = FALSE, log.p = TRUE)
+      nb_log_survival_crc(q, mu, sigma)
     }
     conditional_mean <- function(outcome, mu) {
       exact <- outcome$status == "exact"

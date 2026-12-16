@@ -9,7 +9,7 @@ Authors@R:
         email = "adastr5@st.amu.edu.pl",
         comment = c(ORCID = "0009-0002-2547-482X")
     )
-Description: An R package for capture-recapture models with latent classes
+Description: Capture-recapture models with latent classes
     and error correction. To be extended.
 License: GPL-3
 Encoding: UTF-8

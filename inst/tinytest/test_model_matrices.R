@@ -20,7 +20,7 @@ preparation <- misclassCRC:::prepare_crc(
 )
 matrices <- preparation$model_matrices
 
-expect_inherits(preparation, "crcfit_preparation")
+expect_inherits(preparation, "crc_preparation")
 expect_inherits(matrices, "crc_model_matrices")
 expect_equal(dim(matrices$capture$matrix), c(8L, 4L))
 expect_equal(sum(matrices$capture$unobserved), 1L)

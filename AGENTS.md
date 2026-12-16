@@ -18,9 +18,7 @@ with latent classes and error correction.
 In the context of job vacancy estimation, the method is described in
 `papers/Struzik-IAOS-YSP-2026-Paper.pdf`.
 A more detailed mathematical description is included in
-`papers/crc-vacancies.pdf`. The implementation
-of the simulation study from the paper is provided in
-`submission-2026-IAOS-prize/`.
+`papers/crc-vacancies.pdf`.
 
 The goal of this package is to implement the proposed approach
 in a general setting, i.e., not only related to job vacancy
@@ -53,8 +51,7 @@ of what has already been done in the package.
 `documents/prediction_imputation.pdf` derives the imputation and
 prediction formulas used in `R/predict.R`, while
 `documents/initialization_suggestions.pdf` describes the initialization
-strategy. The simulation study for the package itself is in
-`simulations/`. Tests use `tinytest` and are stored in `inst/tinytest/`.
+strategy. Tests use `tinytest` and are stored in `inst/tinytest/`.
 
 ## Code Guidelines
 

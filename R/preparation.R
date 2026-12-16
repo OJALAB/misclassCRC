@@ -105,7 +105,7 @@ prepare_crc <- function(
       control = control,
       verbose = verbose
     ),
-    class = c("crcfit_preparation")
+    class = "crc_preparation"
   )
 
 }
