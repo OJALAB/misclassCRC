@@ -5,6 +5,9 @@
 - **Adam Struzik**. Author, maintainer.
   [](https://orcid.org/0009-0002-2547-482X)
 
+- **National Science Centre, Poland**. Funder.  
+  OPUS 27 grant no. 2024/53/B/HS4/01580
+
 ## Citation
 
 Source:
