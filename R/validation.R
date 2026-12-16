@@ -11,7 +11,7 @@ validate_crc_input <- function(
   verbose
 ) {
   if (!is.data.frame(data)) {
-    stop("`data` must be a `data.frame` or `data.table`", call. = FALSE)
+    stop("`data` must be a `data.frame` or `data.table`.", call. = FALSE)
   }
 
   if (

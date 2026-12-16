@@ -49,3 +49,20 @@ expect_error(predict(fits[[1L]], ~ group:.latent), pattern = "untransformed")
 expect_error(predict(fits[[1L]], ~ unknown), pattern = "Invalid grouping")
 expect_error(predict(fits[[1L]], ~ 1), pattern = "at least one")
 expect_error(predict(structure(list(fitted = FALSE), class = "crc_fit")), pattern = "fitted `crc_fit`")
+# A negative-binomial dispersion close to zero gives finite estimates without
+# warnings that agree with the Poisson limit, also for right-censoring far
+# below a large mean
+near_zero <- fits[[2L]]
+right <- near_zero$model_matrices$states$outcome$status == "right_censored"
+near_zero$model_matrices$states$outcome$lower[right] <- 7
+near_zero$em_fit$outcome_fit$fitted_mean[right] <- 1000
+near_zero$em_fit$outcome_fit$coefficients[1L] <- log(1000)
+poisson_limit <- near_zero
+poisson_limit$outcome_dist <- "ztpois"
+for (sigma in c(1e-20, 1e-19)) {
+  near_zero$em_fit$outcome_fit$sigma <- sigma
+  expect_silent(predict(near_zero, ~ group))
+  prediction <- suppressWarnings(predict(near_zero, ~ group))
+  expect_true(all(is.finite(prediction$by_groups$outcome_total)))
+  expect_equal(prediction$outcome_total, predict(poisson_limit)$outcome_total)
+}

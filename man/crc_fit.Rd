@@ -89,7 +89,7 @@ has mean \eqn{\mu} and variance \eqn{\mu + \sigma \mu^2}{mu + sigma * mu^2}, whe
 
 \item{misclass}{\code{NULL} (no misclassification) or a named list with one
 element per categorical variable subject to misclassification. Each name
-must be a column of \code{data} used in \code{capture_formula} or \code{outcome_formula},
+must be a column of \code{data} used in \code{capture_formula},
 and that column must be a factor or a character vector without missing
 values. Each element is a list with the following components:
 \itemize{

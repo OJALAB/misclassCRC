@@ -7,7 +7,6 @@
 \usepackage{enumitem}
 \usepackage{amsmath}
 
-\setcounter{page}{6}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \setlist{nosep,leftmargin=1.6em}
@@ -812,14 +811,20 @@ outcome component, the fitted object and internal component classes, retained
 call and distribution information, and the warning and returned diagnostics
 when the EM iteration limit is exhausted.
 
-The dedicated \texttt{test\_predict.R} file contains 27 assertions. It covers
+The dedicated \texttt{test\_predict.R} file contains 33 assertions. It covers
 the zero-truncated Poisson and negative binomial outcome models; exact, missing,
 right-censored, and interval-censored outcomes; overall, categorical,
 latent-class, and combined estimates; and reconciliation of grouped estimates
 with the corresponding overall estimates. It also verifies prediction after a
 non-converged fit, prediction without an outcome model, the returned list
 structure, invalid grouping specifications and fitted objects, and numerical
-stability for right-tail calculations.
+stability for right-tail calculations. A regression test for
+negative-binomial dispersions close to zero sets $\sigma=10^{-20}$ and
+$\sigma=10^{-19}$, means of 1000, and right-censoring at seven. It requires
+prediction without warnings, finite grouped outcome totals, and agreement of
+the overall outcome total with the zero-truncated Poisson limit. With direct
+calls to \texttt{pnbinom()}, these cases produced \texttt{NaN} values and
+warnings.
 
 The dedicated \texttt{test\_methods.R} file contains 82 assertions for the
 print and summary methods of \texttt{crc\_fit}, \texttt{summary.crc\_fit},
@@ -841,16 +846,20 @@ transcripts, because the formatting of \texttt{data.table} objects may change
 between versions. The suppressed first automatic printing of the grouped
 summary table is not tested, since it occurs only for top-level console
 printing and cannot be reproduced within a test file without relying on
-\texttt{data.table} internals. The complete suite now contains 254 passing
-assertions.
+\texttt{data.table} internals.
 
-The alignment of categorical levels was verified with separate scripts
-outside the test suite. They cover a factor with an unused level, both with
-and without an outcome model, and a character covariate whose first value is
-not first in alphabetical order. After the fix, the estimates coincide with
-those obtained after \texttt{droplevels()} and with those for the equivalent
-factor covariate, respectively. Corresponding regression tests have not yet
-been added to \texttt{inst/tinytest/}.
+The dedicated \texttt{test\_categorical\_levels.R} file contains 20
+regression assertions for the alignment of categorical levels. They cover a
+factor with an unused level, both with and without an outcome model, and a
+character covariate whose first value is not first in alphabetical order. The
+capture and outcome coefficients and the overall and grouped estimates must
+coincide with those obtained after \texttt{droplevels()} and with those for
+the equivalent factor covariate, respectively. The groups of the character
+covariate have unequal sizes, so that the overall outcome total also detects
+mismatched reference levels. Without the fix, the unused level makes the
+outcome-model matrix rank deficient, and the character covariate gives an
+incorrect outcome total. The complete suite now contains 280 passing
+assertions.
 
 \section{Simulation studies}
 
@@ -881,15 +890,11 @@ print and summary methods for fitted and predicted objects and their tests, are
 now in place. The help pages of \texttt{crc\_fit()} and
 \texttt{predict.crc\_fit()} are complete, the alignment of categorical levels
 has been corrected, and prediction uses the same numerically stable
-negative-binomial tail calculations as the outcome likelihood. Development
-should continue with the following main steps.
+negative-binomial tail calculations as the outcome likelihood. Both changes
+are covered by regression tests. Development should continue with the
+following main steps.
 
 \begin{enumerate}
-  \item Add regression tests for unused factor levels and character
-  covariates to \texttt{inst/tinytest/}.
-  \item Add a regression test verifying that prediction with a
-  negative-binomial dispersion close to zero returns finite estimates without
-  warnings.
   \item Record the correction of the categorical-level handling in
   \texttt{NEWS.md}.
   \item Add vignettes, including a description of the EM algorithm, and
@@ -898,7 +903,7 @@ should continue with the following main steps.
 \end{enumerate}
 
 EM updates must follow the accompanying paper and simulation implementation.
-The next development step is to add the regression tests for unused factor
-levels and character covariates.
+The next development step is to record the correction of the
+categorical-level handling in \texttt{NEWS.md}.
 
 \end{document}
