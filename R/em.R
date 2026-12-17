@@ -79,6 +79,17 @@ perform_em_crc <- function(
   converged <- FALSE
   stable_iterations <- 0L
 
+  if (verbose) {
+    n_units <- length(unique(model_matrices$states$observation_id))
+    n_classes <- nlevels(model_matrices$states$data[[".latent"]])
+    width <- nchar(format(control$em$max_iter, scientific = FALSE))
+    message(
+      "EM algorithm: ",
+      format(n_units, big.mark = ","), " observed units, ",
+      n_classes, if (n_classes == 1L) " latent class" else " latent classes"
+    )
+  }
+
   for (iter in seq_len(control$em$max_iter)) {
     capture_start <- if (is.null(previous)) {
       NULL
@@ -138,7 +149,12 @@ perform_em_crc <- function(
     if (verbose) {
       last <- converged || iter == control$em$max_iter
       if (iter == 1L || iter %% 10L == 0L || last) {
-        message("EM iteration ", iter)
+        change <- if (is.finite(maximum)) {
+          paste0(": max change ", formatC(maximum, format = "e", digits = 1))
+        } else {
+          ""
+        }
+        message("Iteration ", formatC(iter, width = width), change)
       }
     }
 
@@ -149,6 +165,13 @@ perform_em_crc <- function(
     if (converged) {
       break
     }
+  }
+
+  if (verbose && converged) {
+    message(
+      "EM algorithm converged after ",
+      format(iter, big.mark = ","), " iterations."
+    )
   }
 
   current$iterations <- iter

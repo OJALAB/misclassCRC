@@ -224,19 +224,36 @@ settings are rejected. The available settings are:
 
 The separate logical argument \texttt{verbose} defaults to \texttt{FALSE}.
 It is validated and stored by \texttt{crc\_fit()} and passed to
-\texttt{perform\_em\_crc()}, which implements an initial form of progress
-reporting. When \texttt{verbose = TRUE}, the number of the current EM
-iteration is reported through \texttt{message()} for the first iteration,
-every tenth iteration, and the last iteration, i.e., the iteration at which
-convergence is reached or \texttt{control\$em\$max\_iter} is exhausted. The
-first and last iterations are always reported because models without latent
-classes or misclassification typically converge within fewer than ten
-iterations. Since the last iteration is known only after the convergence
-check, each message is emitted after the corresponding iteration has been
-completed. The reporting interval is fixed at ten and is not part of the
-public interface. Messages can be suppressed with
-\texttt{suppressMessages()}. Optimizer-specific tracing is not part of the
-public control interface.
+\texttt{perform\_em\_crc()}, which reports progress through
+\texttt{message()} when \texttt{verbose = TRUE}:
+
+\begin{itemize}
+  \item before the first iteration, a header with the numbers of observed
+  units and latent classes, e.g., \texttt{EM algorithm: 1,234 observed units,
+  2 latent classes};
+  \item for the first iteration, every tenth iteration, and the last
+  iteration, i.e., the iteration at which convergence is reached or
+  \texttt{control\$em\$max\_iter} is exhausted, the iteration number and, from
+  the second iteration onward, the overall change
+  $\max\{\delta_\tau^{(t)},\delta_n^{(t)}\}$ used in the stopping rule, e.g.,
+  \texttt{Iteration\ \ \ 10: max change 3.2e-03};
+  \item after convergence, the footer \texttt{EM algorithm converged after}
+  $t$ \texttt{iterations.}
+\end{itemize}
+
+Both counts are obtained from the expanded observation states, so the
+function signature is unchanged. Iteration numbers are
+padded to the width of \texttt{control\$em\$max\_iter}, which is computed
+once before the loop. The change is omitted for the first iteration, where it
+is infinite. Since the last iteration is known only after the convergence
+check, each iteration message is emitted after the corresponding iteration
+has been completed. Without convergence no footer is displayed, because
+\texttt{crc\_fit()} already issues a warning. Population-size and
+outcome-total estimates are not reported, since the latter would require the
+imputation of \texttt{predict.crc\_fit()} during the EM loop. The reporting
+interval is fixed at ten and is not part of the public interface. Messages
+can be suppressed with \texttt{suppressMessages()}. Optimizer-specific
+tracing is not part of the public control interface.
 
 \section{Expectation step}
 
@@ -761,8 +778,8 @@ outcome-likelihood, and EM components, are covered by automated tests
 implemented with the \texttt{tinytest} package. Separate test files cover
 model matrices, misclassification expansion, cross-component compatibility,
 initialization, control parsing, expectation calculations, maximization,
-outcome log-likelihood calculations, EM orchestration, public fitting,
-prediction, and the print and summary methods.
+outcome log-likelihood calculations, EM orchestration, progress reporting,
+public fitting, prediction, and the print and summary methods.
 
 The existing tests cover capture grids and design matrices, row alignment,
 factor levels, all-zero cells, misclassification expansion, compatibility,
@@ -858,8 +875,19 @@ the equivalent factor covariate, respectively. The groups of the character
 covariate have unequal sizes, so that the overall outcome total also detects
 mismatched reference levels. Without the fix, the unused level makes the
 outcome-model matrix rank deficient, and the character covariate gives an
-incorrect outcome total. The complete suite now contains 280 passing
-assertions.
+incorrect outcome total.
+
+The dedicated \texttt{test\_progress.R} file contains 13 assertions for the
+progress reporting of \texttt{verbose}. Messages are collected with
+\texttt{withCallingHandlers()}. For a converged fit, the tests verify the
+header, the reported iterations (the first, every tenth, and the last), the
+padding of the first iteration, the absence of a change for the first
+iteration and its format for the others, and the footer. For a fit stopped by
+\texttt{control\$em\$max\_iter}, they verify the padding to the width of the
+iteration limit, the absence of a footer, and the retained non-convergence
+warning. They also verify the plural in the header for two latent classes and
+the absence of messages when \texttt{verbose = FALSE}. The complete suite now
+contains 293 passing assertions.
 
 \section{Simulation studies}
 
@@ -891,19 +919,17 @@ now in place. The help pages of \texttt{crc\_fit()} and
 \texttt{predict.crc\_fit()} are complete, the alignment of categorical levels
 has been corrected, and prediction uses the same numerically stable
 negative-binomial tail calculations as the outcome likelihood. Both changes
-are covered by regression tests. Development should continue with the
-following main steps.
+are covered by regression tests. The progress reporting of \texttt{verbose}
+has been extended and is covered by tests. Development should continue with
+the following main steps, in this order. Their details will be decided later.
 
 \begin{enumerate}
-  \item Record the correction of the categorical-level handling in
-  \texttt{NEWS.md}.
-  \item Add vignettes, including a description of the EM algorithm, and
-  extend the initial progress reporting of \texttt{verbose}, e.g., with
-  a user-defined reporting interval or convergence diagnostics.
+  \item Add a dataset to the package, e.g., the data used in the examples.
+  \item Write a vignette.
+  \item Fill in \texttt{NEWS.md}.
 \end{enumerate}
 
 EM updates must follow the accompanying paper and simulation implementation.
-The next development step is to record the correction of the
-categorical-level handling in \texttt{NEWS.md}.
+The next development step is to add a dataset to the package.
 
 \end{document}

@@ -103,7 +103,7 @@ predict.crc_fit <- function(
   if (length(invalid)) {
     stop(
       "Invalid grouping variables: ",
-      paste(invalid, collapse = ", "),
+      paste0("`", invalid, "`", collapse = ", "),
       ".",
       call. = FALSE
     )

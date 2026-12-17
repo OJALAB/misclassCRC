@@ -108,8 +108,11 @@
 #'
 #' Unknown control elements are rejected.
 #' @param verbose A logical value indicating whether progress of the EM
-#' algorithm should be displayed. If `TRUE`, the first, every tenth, and the last
-#' iteration numbers are reported. The default is `FALSE`.
+#' algorithm should be displayed. If `TRUE`, the numbers of observed units and
+#' latent classes are reported first. Then the first, every tenth, and the last
+#' iterations are reported, from the second iteration onward together with the
+#' maximum change used in the stopping rule. A final message is displayed if
+#' the algorithm converges. The default is `FALSE`.
 #'
 #' @return
 #' An object of class `"crc_fit"`, i.e., a list with the following components:
