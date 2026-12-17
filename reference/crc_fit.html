@@ -193,8 +193,11 @@ its relative tolerance (default <code>1e-8</code>).</p></li>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>A logical value indicating whether progress of the EM
-algorithm should be displayed. If <code>TRUE</code>, the first, every tenth, and the last
-iteration numbers are reported. The default is <code>FALSE</code>.</p></dd>
+algorithm should be displayed. If <code>TRUE</code>, the numbers of observed units and
+latent classes are reported first. Then the first, every tenth, and the last
+iterations are reported, from the second iteration onward together with the
+maximum change used in the stopping rule. A final message is displayed if
+the algorithm converges. The default is <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
