@@ -98,7 +98,7 @@
 #' symmetric Dirichlet distribution used to initialize latent-class weights.
 #' The default is `20`.
 #' - `em`: A named list with `max_iter`, the maximum number of EM iterations
-#' (default `1000L`), and `tolerance`, the convergence tolerance (default `1e-6`).
+#' (default `5000L`), and `tolerance`, the convergence tolerance (default `1e-6`).
 #' - `capture`: A named list with `max_iter`, the maximum number of iterations
 #' used in the capture-model M-step (default `100L`), and `tolerance`, its
 #' convergence tolerance (default `1e-8`).
@@ -174,7 +174,6 @@
 #' )
 #' fit
 #' predict(fit, by = ~ group)
-#'
 #' @family fitting functions
 #' 
 #' @export

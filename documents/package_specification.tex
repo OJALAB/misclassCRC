@@ -17,8 +17,8 @@
   {\Large\bfseries CRC Package Interface Specification}\\[3pt]
   {\large Preparation, model-matrix, initialization, E-step,
   capture-model M-step, outcome likelihood, outcome-model M-step,
-  public fitting, prediction, printing, and summary interfaces, and
-  user-facing documentation}
+  public fitting, prediction, printing, and summary interfaces,
+  user-facing documentation, example datasets, and simulation studies}
 \end{center}
 
 \section{Preparation interface}
@@ -215,12 +215,18 @@ settings are rejected. The available settings are:
   \item \texttt{init\_alpha}, the positive Dirichlet concentration, with
   default 20;
   \item \texttt{em\$max\_iter} and \texttt{em\$tolerance}, with defaults
-  1000 and $10^{-6}$;
+  5000 and $10^{-6}$;
   \item \texttt{capture\$max\_iter} and
   \texttt{capture\$tolerance}, with defaults 100 and $10^{-8}$;
   \item \texttt{outcome\$max\_iter} and
   \texttt{outcome\$relative\_tolerance}, with defaults 1000 and $10^{-8}$.
 \end{itemize}
+
+The default of \texttt{em\$max\_iter} was raised from 1000 to 5000 in
+\texttt{parse\_control()} and on the help page of \texttt{crc\_fit()}.
+Models with two weakly separated latent classes typically need several
+thousand EM iterations (see Section~\ref{sec:em-behavior}), so the previous
+default stopped many fits before convergence.
 
 The separate logical argument \texttt{verbose} defaults to \texttt{FALSE}.
 It is validated and stored by \texttt{crc\_fit()} and passed to
@@ -485,6 +491,55 @@ requires this value to be finite and strictly smaller than
 \texttt{control\$em\$tolerance} for three consecutive iterations. The first
 iteration has infinite change because no preceding E-step output exists. State
 probabilities are compared directly because zero is admissible.
+
+\subsection{Convergence behavior and computational cost}
+\label{sec:em-behavior}
+
+Fits of the example data and the simulation designs in
+Section~\ref{sec:simulations} showed that models with two latent classes may
+require thousands of EM iterations. Traces of the iterations identified two
+reasons. First, the random initialization with \texttt{init\_alpha = 20}
+starts close to the symmetric point at which both classes are identical, and
+EM needs about 100 iterations to leave it. Second, when the classes are
+weakly separated, the likelihood is nearly flat along a direction that trades
+class sizes against class-specific capture probabilities. EM then moves along
+this ridge in very small steps, e.g., changes of about $10^{-5}$ per iteration
+over several thousand iterations, although the population-size estimate is
+already close to its final value after a few hundred iterations. A looser
+tolerance would therefore stop the algorithm noticeably before the maximum.
+The number of iterations depends on the fraction of missing information and
+does not decrease with the sample size.
+
+The maximum likelihood estimate may also lie on the boundary of the parameter
+space. Two patterns were observed:
+
+\begin{itemize}
+  \item \emph{Divergence.} The capture probabilities of one class tend to zero
+  while its size tends to infinity, so that the number of observed units in
+  this class stays approximately constant. The likelihood increases along
+  this path, the stopping rule is never met, and $\widehat N$ grows with the
+  number of iterations. Increasing \texttt{control\$em\$max\_iter} only
+  inflates the reported estimate further.
+  \item \emph{Degenerate classes.} One capture probability tends to one in one
+  class and to zero in the other. The population-size estimate remains
+  stable, but the coefficients do not converge.
+\end{itemize}
+
+Whether the maximum lies inside the parameter space depends on the sample,
+not only on the data-generating mechanism. Divergence occurred mainly when
+the low-capture class had small capture probabilities and the sample was
+small. The current implementation reports such fits only through the general
+non-convergence warning.
+
+The time per iteration was profiled for 400 iterations with 3,140 expanded
+states and 32 capture cells. An iteration took about 8 ms, of which about 81\%
+was spent in \texttt{data.table} sorting (\texttt{forderv}) for the grouped
+operations in \texttt{expectation\_crc()} (about 59\% of the total) and
+\texttt{aggregate\_outcome\_crc()} (about 31\%). These groupings by
+observation, capture cell, and outcome-design row do not change between
+iterations. The model computations themselves were cheap: the capture
+M-step required about two iterations of \texttt{glm.fit()}, and the outcome
+M-step about seven objective evaluations.
 
 \section{Prediction interface}
 \label{sec:prediction}
@@ -770,6 +825,63 @@ connects the fitting and prediction interfaces. A \texttt{@family} tag absorbs
 all subsequent text until the next tag. It must therefore be placed after the
 description paragraph of a documentation block.
 
+\section{Example datasets}
+\label{sec:datasets}
+
+The package now provides two lazily loaded datasets
+(\texttt{LazyData: true} in \texttt{DESCRIPTION}), stored as one object per
+file in \texttt{data/}:
+
+\begin{itemize}
+  \item \texttt{crc\_example} (\texttt{data/crc\_example.rda}), a
+  \texttt{data.frame} with 4,185 observed units and the columns
+  \texttt{source\_1}, \texttt{source\_2}, \texttt{source\_3},
+  \texttt{group\_misclass}, \texttt{lower}, and \texttt{upper};
+  \item \texttt{crc\_confusion} (\texttt{data/crc\_confusion.rda}), the
+  $2\times2$ confusion matrix with dimension names \texttt{true} and
+  \texttt{observed} that generated \texttt{group\_misclass}.
+\end{itemize}
+
+The data are generated by \texttt{data-generation/data-generation.R} with
+seed 1234. A population of $N=5{,}000$ units is assigned to group
+\texttt{"a"} or \texttt{"b"} with probabilities 0.4 and 0.6. Each unit is
+then assigned to latent class 1 with probability 0.8 in group \texttt{"a"}
+and 0.35 in group \texttt{"b"}, and to class 2 otherwise. Given the class,
+the three capture indicators are independent, with capture probabilities
+0.8, 0.7, and 0.6 in class 1 and 0.4, 0.3, and 0.2 in class 2. The outcome
+follows a zero-truncated Poisson distribution whose untruncated mean is 2 in
+group \texttt{"a"} and 5 in group \texttt{"b"}. The observed category
+\texttt{group\_misclass} is drawn for all units from the confusion matrix
+\[
+  \begin{pmatrix}0.9 & 0.1\\ 0.2 & 0.8\end{pmatrix},
+\]
+whose rows correspond to the true categories. Each unit with an outcome of at
+least two is independently right-censored with probability 0.2 and recorded as
+``2 or more''. Finally, units not captured by any source are removed. The true
+group, latent class, and outcome are not included in the dataset. The
+population contains 1,595, 391, 1,072, and 1,942 units in the
+group--class combinations (\texttt{"a"},~1), (\texttt{"a"},~2),
+(\texttt{"b"},~1), and (\texttt{"b"},~2), with outcome totals of 3,690, 909,
+5,419, and 9,743, respectively. The overall outcome total is 19,761.
+Regenerating the data with the script reproduces both stored objects exactly.
+
+The generating script contains the conversion to a \texttt{data.frame} and the
+call \texttt{usethis::use\_data()} as comments. The directory
+\texttt{data-generation/} is currently excluded from both version control and
+the package build, so the script is not part of the repository.
+
+The help pages are written in \texttt{R/data.R}. The page of
+\texttt{crc\_example} describes the columns and the complete data-generating
+mechanism, including Markdown tables of the class-specific capture
+probabilities and of the true group--class counts and outcome totals, so that
+users can compare their estimates with the true values. The page of
+\texttt{crc\_confusion} describes the orientation of the matrix and links to
+\texttt{crc\_example}. Both pages use \texttt{@docType data} and
+\texttt{@keywords datasets}, and both pass \texttt{tools::checkRd()}.
+Markdown tables are rendered as \texttt{\textbackslash tabular\{\}}, which
+R's help viewer displays without borders; header cells are therefore written
+in bold.
+
 \section{Automated tests}
 
 The public fitting, prediction, printing, and summary interfaces, as well as
@@ -886,10 +998,16 @@ iteration and its format for the others, and the footer. For a fit stopped by
 \texttt{control\$em\$max\_iter}, they verify the padding to the width of the
 iteration limit, the absence of a footer, and the retained non-convergence
 warning. They also verify the plural in the header for two latent classes and
-the absence of messages when \texttt{verbose = FALSE}. The complete suite now
-contains 293 passing assertions.
+the absence of messages when \texttt{verbose = FALSE}.
+
+After the default of \texttt{control\$em\$max\_iter} was raised to 5000, the
+corresponding assertion in \texttt{test\_control.R} was updated to expect the
+new default. The complete suite now contains 293 passing assertions.
 
 \section{Simulation studies}
+\label{sec:simulations}
+
+\subsection{Earlier simulations}
 
 A deterministic replication of the simulation accompanying the IAOS paper is
 implemented in \texttt{simulations/IAOS.R}, with data-generation support in
@@ -911,6 +1029,77 @@ A broader 100-replication simulation study is implemented in
 generation, it reports mean estimates, mean and relative bias, and root mean
 squared error for the overall population size and outcome total.
 
+\subsection{Simulation study for the example data}
+
+The script \texttt{data-generation/simulation.R} evaluates the model on 100
+populations generated by the mechanism of \texttt{crc\_example}
+(Section~\ref{sec:datasets}). Each replication generates a population of
+$N=5{,}000$ units and fits the same model as the generating script:
+
+\begin{itemize}
+  \item capture model
+  \texttt{\textasciitilde{} (source\_1 + source\_2 + source\_3) * .latent}\\
+  \texttt{+ group\_misclass * .latent} with two latent classes;
+  \item outcome model \texttt{\textasciitilde{} group\_misclass} with
+  \texttt{outcome\_dist = "ztpois"};
+  \item the known confusion matrix for \texttt{group\_misclass};
+  \item \texttt{control\$em\$max\_iter = 5000}.
+\end{itemize}
+
+Each replication returns the convergence indicator and the estimated and true
+population sizes and outcome totals. The replications run on ten parallel
+workers through
+
+\begin{center}
+  \texttt{lapply(...) |> progressify() |> futurize(seed = 123)},
+\end{center}
+
+which yields reproducible parallel random-number streams and progress
+reporting.
+
+All 100 fits converged. The results are summarized below; relative biases
+compare each estimate with the true value of its own replication.
+
+\begin{center}
+\begin{tabular}{lrr}
+  \hline
+  & Population size & Outcome total \\
+  \hline
+  Mean of true values & 5,000.0 & 19,758.3 \\
+  Mean estimate & 5,064.7 & 20,076.8 \\
+  Median estimate & 5,005.4 & -- \\
+  Mean relative bias & 1.29\% & 1.61\% \\
+  Median relative bias & -- & 0.21\% \\
+  RMSE & 212.1 & 1,057.3 \\
+  \hline
+\end{tabular}
+\end{center}
+
+Typical replications are essentially unbiased: the median population-size
+estimate exceeds the true value by 0.1\%, and the median relative bias of the
+outcome total is 0.2\%. The positive mean bias results from a moderate right
+tail. The five largest population-size estimates range from 5,510 to 5,739,
+i.e., 10--15\% above the true value, with outcome totals 13--18\% above the
+true values. The outcome total is overestimated more strongly in these
+replications because the additional units are imputed in the all-zero cells,
+which are dominated by the low-capture class and therefore by group
+\texttt{"b"}, which has the larger outcome mean. The relative RMSE is about
+4\% for the population size and 5\% for the outcome total.
+
+Earlier designs with $N=1{,}000$ and weaker class separation were also
+examined. With capture probabilities 0.65, 0.55, and 0.45 in class 1 and
+0.35, 0.25, and 0.15 in class 2 and \texttt{control\$em\$max\_iter = 25000},
+only 79 of 100 fits converged. The converged fits had a mean relative bias of
+1.2\% for the population size and 1.6\% for the outcome total, whereas the
+non-converged fits had a mean population-size estimate of 2,064. Traces of
+reconstructed replications showed both boundary patterns described in
+Section~\ref{sec:em-behavior}. With capture probabilities 0.7, 0.6, and 0.4 in
+class 1 and 0.4, 0.3, and 0.2 in class 2 and \texttt{max\_iter = 5000}, only
+39 of 100 fits converged, mostly because slow but well-behaved fits reached
+the iteration limit; divergent fits were still present. Since the final
+design changes both $N$ and the capture probabilities, the simulations do not
+separate the effects of the two changes.
+
 \section{Planned next steps}
 
 The core fitting and prediction paths, together with the complete set of
@@ -920,16 +1109,33 @@ now in place. The help pages of \texttt{crc\_fit()} and
 has been corrected, and prediction uses the same numerically stable
 negative-binomial tail calculations as the outcome likelihood. Both changes
 are covered by regression tests. The progress reporting of \texttt{verbose}
-has been extended and is covered by tests. Development should continue with
-the following main steps, in this order. Their details will be decided later.
+has been extended and is covered by tests. The example datasets
+\texttt{crc\_example} and \texttt{crc\_confusion} have been added and
+documented, and a simulation study confirms that the model recovers the true
+population size and outcome total for their data-generating mechanism.
+Development should continue with the following main steps, in this order.
+Their details will be decided later.
 
 \begin{enumerate}
-  \item Add a dataset to the package, e.g., the data used in the examples.
   \item Write a vignette.
   \item Fill in \texttt{NEWS.md}.
 \end{enumerate}
 
+The following smaller items remain open:
+
+\begin{itemize}
+  \item decide whether the data-generating script should be kept in a tracked
+  directory, e.g., \texttt{data-raw/};
+  \item possibly precompute the fixed groupings used in
+  \texttt{expectation\_crc()} and\\
+  \texttt{aggregate\_outcome\_crc()} to reduce the time per EM iteration
+  without changing the estimates;
+  \item possibly detect divergent fits, e.g., classes whose fitted capture
+  probabilities approach zero, and report them more specifically than the
+  general non-convergence warning.
+\end{itemize}
+
 EM updates must follow the accompanying paper and simulation implementation.
-The next development step is to add a dataset to the package.
+The next development step is to write a vignette.
 
 \end{document}

@@ -65,7 +65,6 @@ summary(prediction)
 # True values for comparison
 c(population_size = N, outcome_total = sum(population$outcome))
 tapply(population$outcome, population$group, sum)
-
 }
 \seealso{
 Other fitting functions:

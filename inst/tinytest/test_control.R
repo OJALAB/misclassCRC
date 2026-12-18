@@ -18,7 +18,7 @@ prepare_call <- function(control = NULL, verbose = FALSE) {
 preparation <- prepare_call()
 expect_inherits(preparation$control, "crc_control")
 expect_equal(preparation$control$init_alpha, 20)
-expect_equal(preparation$control$em, list(max_iter = 1000L, tolerance = 1e-6))
+expect_equal(preparation$control$em, list(max_iter = 5000L, tolerance = 1e-6))
 expect_false(preparation$verbose)
 
 custom <- prepare_call(list(init_alpha = 12, em = list(max_iter = 25L),

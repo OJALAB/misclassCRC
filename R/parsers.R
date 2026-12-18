@@ -983,7 +983,7 @@ parse_control <- function(control) {
 
   defaults <- list(
     init_alpha = 20,
-    em = list(max_iter = 1000L, tolerance = 1e-6),
+    em = list(max_iter = 5000L, tolerance = 1e-6),
     capture = list(max_iter = 100L, tolerance = 1e-8),
     outcome = list(max_iter = 1000L, relative_tolerance = 1e-8)
   )

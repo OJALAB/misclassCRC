@@ -124,7 +124,7 @@ If \code{NULL}, the default values are used. Supported elements are:
 symmetric Dirichlet distribution used to initialize latent-class weights.
 The default is \code{20}.
 \item \code{em}: A named list with \code{max_iter}, the maximum number of EM iterations
-(default \code{1000L}), and \code{tolerance}, the convergence tolerance (default \code{1e-6}).
+(default \code{5000L}), and \code{tolerance}, the convergence tolerance (default \code{1e-6}).
 \item \code{capture}: A named list with \code{max_iter}, the maximum number of iterations
 used in the capture-model M-step (default \code{100L}), and \code{tolerance}, its
 convergence tolerance (default \code{1e-8}).
@@ -194,7 +194,6 @@ fit <- crc_fit(
 )
 fit
 predict(fit, by = ~ group)
-
 }
 \references{
 Baffour, B., Brown, J. J., and Smith, P. W. F. (2021). Latent class

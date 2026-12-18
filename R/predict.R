@@ -54,7 +54,6 @@
 #' # True values for comparison
 #' c(population_size = N, outcome_total = sum(population$outcome))
 #' tapply(population$outcome, population$group, sum)
-#' 
 #' @import data.table
 #' 
 #' @family fitting functions

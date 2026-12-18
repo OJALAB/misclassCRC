@@ -41,3 +41,4 @@ Imports:
     stats
 Suggests:
     tinytest
+LazyData: true
