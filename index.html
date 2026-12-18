@@ -68,6 +68,152 @@
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"OJALAB/misclassCRC"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
+</h2>
+<p>The <code>misclassCRC</code> R package provides a capture-recapture approach for estimating the size of a population and the total of a count outcome by combining several linked data sources. The models fitted by the package may include latent classes (see <a href="https://doi.org/10.2478/jos-2021-0030" class="external-link">Baffour et al., 2021</a>) and correct for misclassification of categorical covariates using known (in practice, usually previously estimated) confusion matrices. The outcome follows a zero-truncated Poisson or negative binomial distribution and may be missing, right-censored, or interval-censored (see <a href="https://doi.org/10.2307/2349006" class="external-link">Brännäs, 1992</a>).</p>
+</div>
+<div class="section level2">
+<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
+</h2>
+<p>We load the package.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ojalab.ue.poznan.pl/misclassCRC/">misclassCRC</a></span><span class="op">)</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
+</h3>
+<p>The package contains a simulated dataset, called <code>crc_example</code>, with a misclassified variable and a censored outcome. It has 4,185 rows and the following columns:</p>
+<ul>
+<li>
+<code>source_1</code> – capture indicator for Source 1 (1 if the unit was captured, 0 otherwise),</li>
+<li>
+<code>source_2</code> – capture indicator for Source 2 (1 if the unit was captured, 0 otherwise),</li>
+<li>
+<code>source_3</code> – capture indicator for Source 3 (1 if the unit was captured, 0 otherwise),</li>
+<li>
+<code>group_misclass</code> – observed category (<code>"a"</code> or <code>"b"</code>) of the categorical variable group subject to misclassification,</li>
+<li>
+<code>lower</code> – the lower bound of the outcome variable,</li>
+<li>
+<code>upper</code> – the upper bound of the outcome variable, either <code>Inf</code> (right censoring) or equal to <code>lower</code> (an exactly observed outcome).</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">crc_example</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   source_1 source_2 source_3 group_misclass lower upper</span></span>
+<span><span class="co">#&gt; 1        1        1        0              a     1     1</span></span>
+<span><span class="co">#&gt; 2        1        1        0              a     1     1</span></span>
+<span><span class="co">#&gt; 3        0        1        0              a     2     2</span></span>
+<span><span class="co">#&gt; 4        1        1        0              a     3     3</span></span>
+<span><span class="co">#&gt; 5        1        1        1              a     1     1</span></span>
+<span><span class="co">#&gt; 6        1        1        1              b     2   Inf</span></span></code></pre></div>
+<p>The dataset was generated from a population of 5,000 units with an outcome total of 19,761. Each unit belongs to one of two latent classes. The numbers of units and the outcome totals by group and class are summarized in the following table.</p>
+<table class="table">
+<thead><tr>
+<th align="left"><strong>Group</strong></th>
+<th align="left"><strong>Class</strong></th>
+<th align="right"><strong>No. of units</strong></th>
+<th align="right"><strong>Outcome total</strong></th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><code>"a"</code></td>
+<td align="left">1</td>
+<td align="right">1,595</td>
+<td align="right">3,690</td>
+</tr>
+<tr>
+<td align="left"><code>"a"</code></td>
+<td align="left">2</td>
+<td align="right">391</td>
+<td align="right">909</td>
+</tr>
+<tr>
+<td align="left"><code>"b"</code></td>
+<td align="left">1</td>
+<td align="right">1,072</td>
+<td align="right">5,419</td>
+</tr>
+<tr>
+<td align="left"><code>"b"</code></td>
+<td align="left">2</td>
+<td align="right">1,942</td>
+<td align="right">9,743</td>
+</tr>
+</tbody>
+</table>
+<p>The misclassification mechanism in the example data follows the confusion matrix <code>crc_confusion</code> (also included in the package). For example, <code>crc_confusion["a", "b"]</code> is the probability of observing <code>"b"</code> when the true category is <code>"a"</code>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">crc_confusion</span></span>
+<span><span class="co">#&gt;     observed</span></span>
+<span><span class="co">#&gt; true   a   b</span></span>
+<span><span class="co">#&gt;    a 0.9 0.1</span></span>
+<span><span class="co">#&gt;    b 0.2 0.8</span></span></code></pre></div>
+<p>In practice, the confusion matrix is usually unknown and must be estimated (e.g., based on a validation sample) before fitting a capture-recapture model.</p>
+</div>
+<div class="section level3">
+<h3 id="model">Model<a class="anchor" aria-label="anchor" href="#model"></a>
+</h3>
+<p>We can use the <code><a href="reference/crc_fit.html">crc_fit()</a></code> function to fit a capture-recapture model with two latent classes, misclassification correction, and a potentially censored outcome. We assume that the latent class interacts with the group and the capture histories, but the group does not influence the capture histories directly (which is true in this case; see the documentation of <code>crc_example</code>). Moreover, we assume no interactions between the sources. Hence, the <code>capture_formula</code> argument of <code><a href="reference/crc_fit.html">crc_fit()</a></code> is <code>capture_formula = ~ (source_1 + source_2 + source_3) * .latent + group_misclass * .latent</code>.</p>
+<p>In the example dataset, the outcome variable follows a zero-truncated Poisson distribution and depends only on group, so <code>outcome_dist = "ztpois"</code> and <code>outcome_formula = ~ group_misclass</code>.</p>
+<p>We fit the model.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span> <span class="co"># seed for reproducibility</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/crc_fit.html">crc_fit</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">crc_example</span>,</span>
+<span>  captures <span class="op">=</span> <span class="op">~</span> <span class="va">source_1</span> <span class="op">+</span> <span class="va">source_2</span> <span class="op">+</span> <span class="va">source_3</span>,</span>
+<span>  capture_formula <span class="op">=</span> <span class="op">~</span> <span class="op">(</span><span class="va">source_1</span> <span class="op">+</span> <span class="va">source_2</span> <span class="op">+</span> <span class="va">source_3</span><span class="op">)</span> <span class="op">*</span></span>
+<span>    <span class="va">.latent</span> <span class="op">+</span></span>
+<span>    <span class="va">group_misclass</span> <span class="op">*</span> <span class="va">.latent</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="st">"lower"</span>, upper <span class="op">=</span> <span class="st">"upper"</span><span class="op">)</span>,</span>
+<span>  outcome_formula <span class="op">=</span> <span class="op">~</span> <span class="va">group_misclass</span>,</span>
+<span>  outcome_dist <span class="op">=</span> <span class="st">"ztpois"</span>,</span>
+<span>  misclass <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>group_misclass <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>matrix <span class="op">=</span> <span class="va">crc_confusion</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  latent_classes <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span></span>
+<span><span class="co">#&gt; Capture-recapture model fit</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Observed units:          4,185</span></span>
+<span><span class="co">#&gt; Capture sources:         source_1, source_2, source_3</span></span>
+<span><span class="co">#&gt; Latent classes:          2</span></span>
+<span><span class="co">#&gt; Misclassified variables: group_misclass</span></span>
+<span><span class="co">#&gt; Outcome distribution:    zero-truncated Poisson</span></span>
+<span><span class="co">#&gt; EM algorithm:            converged after 1,355 iterations</span></span></code></pre></div>
+<p>The <code><a href="reference/crc_fit.html">crc_fit()</a></code> function returns an object of class <code>"crc_fit"</code>, to which we can also apply a <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> method (omitted here).</p>
+</div>
+<div class="section level3">
+<h3 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a>
+</h3>
+<p>Predictions of the population size and the outcome total are obtained with the <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> method. To obtain estimates for categories of the group variable and the latent classes, we specify <code>by = ~ group_misclass + .latent</code>. Here, after the misclassification correction, <code>group_misclass</code> refers to the true group.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, by <span class="op">=</span> <span class="op">~</span> <span class="va">group_misclass</span> <span class="op">+</span> <span class="va">.latent</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">pred</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Capture-recapture prediction summary</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Overall estimates:</span></span>
+<span><span class="co">#&gt;   Population size:         4,994</span></span>
+<span><span class="co">#&gt;   Outcome total:           19,737</span></span>
+<span><span class="co">#&gt;   Mean outcome per unit:   3.952</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Grouped estimates:</span></span>
+<span><span class="co">#&gt;   Grouping variables:      group_misclass, .latent</span></span>
+<span><span class="co">#&gt;   Groups:                  4</span></span>
+<span><span class="co">#&gt;    group_misclass .latent population_size population_share outcome_total</span></span>
+<span><span class="co">#&gt;            &lt;fctr&gt;  &lt;fctr&gt;           &lt;num&gt;            &lt;num&gt;         &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:              a       1          1511.7          0.30269          3446</span></span>
+<span><span class="co">#&gt; 2:              b       1           869.5          0.17411          4352</span></span>
+<span><span class="co">#&gt; 3:              a       2           455.7          0.09125          1048</span></span>
+<span><span class="co">#&gt; 4:              b       2          2157.2          0.43194         10892</span></span>
+<span><span class="co">#&gt;    outcome_share mean_outcome</span></span>
+<span><span class="co">#&gt;            &lt;num&gt;        &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:       0.17457        2.279</span></span>
+<span><span class="co">#&gt; 2:       0.22048        5.004</span></span>
+<span><span class="co">#&gt; 3:       0.05308        2.299</span></span>
+<span><span class="co">#&gt; 4:       0.55186        5.049</span></span></code></pre></div>
+<p>The estimated population size (4,994) and outcome total (19,737) are close to the true values (5,000 and 19,761). Notice that, in general, the labeling of latent classes does not have to match the class numbers in the table above.</p>
+</div>
+</div>
+<div class="section level2">
 <h2 id="funding">Funding<a class="anchor" aria-label="anchor" href="#funding"></a>
 </h2>
 <p>Work on this package is supported by the OPUS 27 grant no. 2024/53/B/HS4/01580, funded by the National Science Centre in Poland.</p>
@@ -75,11 +221,13 @@
 <div class="section level2">
 <h2 id="use-of-ai-tools">Use of AI Tools<a class="anchor" aria-label="anchor" href="#use-of-ai-tools"></a>
 </h2>
-<p>Some elements of the package were designed with the support of OpenAI Codex, Claude Code, and StatsClaw.</p>
+<p>Some elements of the package were designed with the support of Codex by OpenAI and Claude Code by Anthropic.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Baffour, B., Brown, J. J., and Smith, P. W. F. (2021). Latent class analysis for estimating an unknown population size – with application to censuses. <em>Journal of Official Statistics</em>, <em>37</em>(3), 673–697. <a href="https://doi.org/10.2478/jos-2021-0030" class="external-link uri">https://doi.org/10.2478/jos-2021-0030</a></p>
+<p>Brännäs, K. (1992). Limited dependent Poisson regression. <em>Journal of the Royal Statistical Society. Series D (The Statistician)</em>, <em>41</em>(4), 413–423. <a href="https://doi.org/10.2307/2349006" class="external-link uri">https://doi.org/10.2307/2349006</a></p>
 <p>Struzik, A. (2026). <a href="https://github.com/OJALAB/misclassCRC/blob/main/references/Struzik-RSS-2026.pdf" class="external-link">Estimation of job vacancy statistics under misclassification and missing data using capture-recapture</a>. Royal Statistical Society 2026 International Conference, Bournemouth, United Kingdom.</p>
 </div>
 </div>

@@ -42,6 +42,7 @@ The core code is included in the `R/` folder, with the following files
   for `crc_fit`, `crc_pred`, and their summary objects,
 - `R/summary.R` – [`summary()`](https://rdrr.io/r/base/summary.html)
   methods for `crc_fit` and `crc_pred`.
+- `R/data.R` – documentation for the data included in the package.
 
 `documents/package_specification.pdf` provides an overview of what has
 already been done in the package. `documents/prediction_imputation.pdf`
