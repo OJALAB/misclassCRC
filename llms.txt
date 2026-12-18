@@ -33,6 +33,11 @@ United Kingdom.
 
 ## All functions
 
+- [`crc_confusion`](https://ojalab.ue.poznan.pl/misclassCRC/reference/crc_confusion.md)
+  : Confusion Matrix Describing Misclassification
+- [`crc_example`](https://ojalab.ue.poznan.pl/misclassCRC/reference/crc_example.md)
+  : Simulated Capture-Recapture Data with a Misclassified Variable and a
+  Censored Outcome
 - [`crc_fit()`](https://ojalab.ue.poznan.pl/misclassCRC/reference/crc_fit.md)
   : Fit a Capture-Recapture Model
 - [`predict(`*`<crc_fit>`*`)`](https://ojalab.ue.poznan.pl/misclassCRC/reference/predict.crc_fit.md)

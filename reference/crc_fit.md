@@ -161,7 +161,7 @@ crc_fit(
     latent-class weights. The default is `20`.
 
   - `em`: A named list with `max_iter`, the maximum number of EM
-    iterations (default `1000L`), and `tolerance`, the convergence
+    iterations (default `5000L`), and `tolerance`, the convergence
     tolerance (default `1e-6`).
 
   - `capture`: A named list with `max_iter`, the maximum number of
