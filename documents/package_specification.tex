@@ -18,7 +18,8 @@
   {\large Preparation, model-matrix, initialization, E-step,
   capture-model M-step, outcome likelihood, outcome-model M-step,
   public fitting, prediction, printing, and summary interfaces,
-  user-facing documentation, example datasets, and simulation studies}
+  user-facing documentation including the README, example datasets, and
+  simulation studies}
 \end{center}
 
 \section{Preparation interface}
@@ -825,6 +826,58 @@ connects the fitting and prediction interfaces. A \texttt{@family} tag absorbs
 all subsequent text until the next tag. It must therefore be placed after the
 description paragraph of a documentation block.
 
+\subsection{README}
+
+The repository now contains a README. Its source is \texttt{README.Rmd},
+which is rendered by \texttt{knitr} with the \texttt{github\_document} output
+format to \texttt{README.md}. Only \texttt{README.Rmd} is excluded from the
+package build. The README contains:
+
+\begin{itemize}
+  \item the badge of the \texttt{R-CMD-check} GitHub Actions workflow;
+  \item installation instructions for the development version from GitHub
+  with\\ \texttt{pak::pkg\_install("OJALAB/misclassCRC")};
+  \item an overview of the scope of the package: estimation of the population
+  size and the total of a count outcome from several linked data sources,
+  latent classes (Baffour et al., 2021), correction for misclassification of
+  categorical covariates using known (in practice, usually previously
+  estimated) confusion matrices, and zero-truncated Poisson or negative
+  binomial outcomes that may be missing, right-censored, or
+  interval-censored (Br\"ann\"as, 1992);
+  \item a worked example based on \texttt{crc\_example} and
+  \texttt{crc\_confusion} (Section~\ref{sec:datasets}). It describes the
+  columns of the data, gives the true numbers of units and outcome totals by
+  group and latent class, explains the orientation of the confusion matrix,
+  and notes that the matrix must usually be estimated beforehand, e.g., from
+  a validation sample;
+  \item the fit of a model with two latent classes, the capture model
+  \texttt{\textasciitilde{} (source\_1 + source\_2 + source\_3) * .latent +
+  group\_misclass * .latent}, the outcome model
+  \texttt{\textasciitilde{} group\_misclass} with
+  \texttt{outcome\_dist = "ztpois"}, the known confusion matrix, and
+  \texttt{set.seed(42)}. The assumptions behind both formulas are explained
+  in the text. The output of \texttt{summary()} for the fitted object is
+  omitted;
+  \item grouped predictions with
+  \texttt{by = \textasciitilde{} group\_misclass + .latent}, displayed with
+  \texttt{summary()}. The text states that, after the misclassification
+  correction, \texttt{group\_misclass} refers to the true group, and that
+  latent-class labels are arbitrary and need not match the class numbers of
+  the data-generating mechanism;
+  \item sections on funding, the use of AI tools, and references to
+  Baffour et al.\ (2021), Br\"ann\"as (1992), and Struzik (2026).
+\end{itemize}
+
+The number of rows of \texttt{crc\_example} and the estimated population size
+and outcome total compared with the true values are computed by inline R
+code, so the text remains consistent with the output after re-rendering. With
+the current implementation, the EM algorithm converges after 1,355
+iterations, and the estimates are $\widehat N=4{,}994$ and
+$\widehat T=19{,}737$, compared with the true values 5,000 and 19,761.
+Rendering requires the installed package and takes about 30 seconds, most of
+which is spent in the EM algorithm. The text was proofread for spelling and
+for consistency with American English.
+
 \section{Example datasets}
 \label{sec:datasets}
 
@@ -1113,7 +1166,8 @@ has been extended and is covered by tests. The example datasets
 \texttt{crc\_example} and \texttt{crc\_confusion} have been added and
 documented, and a simulation study confirms that the model recovers the true
 population size and outcome total for their data-generating mechanism.
-Development should continue with the following main steps, in this order.
+A README with installation instructions and a worked example based on these
+datasets is in place. Development should continue with the following main steps, in this order.
 Their details will be decided later.
 
 \begin{enumerate}

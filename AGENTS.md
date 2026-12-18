@@ -45,6 +45,7 @@ capture-cell counts,
 - `R/print.R` -- `print()` methods for `crc_fit`, `crc_pred`, and their
 summary objects,
 - `R/summary.R` -- `summary()` methods for `crc_fit` and `crc_pred`.
+- `R/data.R` -- documentation for the data included in the package.
 
 `documents/package_specification.pdf` provides an overview
 of what has already been done in the package.

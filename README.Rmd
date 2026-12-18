@@ -7,6 +7,14 @@ output: github_document
 [![R-CMD-check](https://github.com/OJALAB/misclassCRC/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/OJALAB/misclassCRC/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
+```{r include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-"
+)
+```
+
 ## Installation
 
 To install the development version from GitHub, you can use the `pak` package.
@@ -16,14 +24,101 @@ To install the development version from GitHub, you can use the `pak` package.
 pak::pkg_install("OJALAB/misclassCRC")
 ```
 
+## Overview
+
+The `misclassCRC` R package provides a capture-recapture approach for estimating the size of a population and the total of a count outcome by combining several linked data sources. The models fitted by the package may include latent classes (see [Baffour et al., 2021](https://doi.org/10.2478/jos-2021-0030)) and correct for misclassification of categorical covariates using known (in practice, usually previously estimated) confusion matrices. The outcome follows a zero-truncated Poisson or negative binomial distribution and may be missing, right-censored, or interval-censored (see [Brännäs, 1992](https://doi.org/10.2307/2349006)).
+
+## Example
+
+We load the package.
+
+```{r}
+library(misclassCRC)
+```
+
+### Data
+
+The package contains a simulated dataset, called `crc_example`, with a misclassified variable and a censored outcome. It has `r format(nrow(crc_example), big.mark = ",")` rows and the following columns:
+
+- `source_1` -- capture indicator for Source 1 (1 if the unit was captured, 0 otherwise),
+- `source_2` -- capture indicator for Source 2 (1 if the unit was captured, 0 otherwise),
+- `source_3` -- capture indicator for Source 3 (1 if the unit was captured, 0 otherwise),
+- `group_misclass` -- observed category (`"a"` or `"b"`) of the categorical variable group subject to misclassification,
+- `lower` -- the lower bound of the outcome variable,
+- `upper` -- the upper bound of the outcome variable, either `Inf` (right censoring) or equal to `lower` (an exactly observed outcome).
+
+```{r}
+head(crc_example)
+```
+
+The dataset was generated from a population of 5,000 units with an outcome total of 19,761. Each unit belongs to one of two latent classes. The numbers of units and the outcome totals by group and class are summarized in the following table.
+
+| **Group** | **Class** | **No. of units** | **Outcome total** |
+|:----------|:----------|-----------------:|------------------:|
+| `"a"`     | 1         | 1,595            | 3,690             |
+| `"a"`     | 2         | 391              | 909               |
+| `"b"`     | 1         | 1,072            | 5,419             |
+| `"b"`     | 2         | 1,942            | 9,743             |
+
+The misclassification mechanism in the example data follows the confusion matrix `crc_confusion` (also included in the package). For example, `crc_confusion["a", "b"]` is the probability of observing `"b"` when the true category is `"a"`.
+
+```{r}
+crc_confusion
+```
+
+In practice, the confusion matrix is usually unknown and must be estimated (e.g., based on a validation sample) before fitting a capture-recapture model.
+
+### Model
+
+We can use the `crc_fit()` function to fit a capture-recapture model with two latent classes, misclassification correction, and a potentially censored outcome. We assume that the latent class interacts with the group and the capture histories, but the group does not influence the capture histories directly (which is true in this case; see the documentation of `crc_example`). Moreover, we assume no interactions between the sources. Hence, the `capture_formula` argument of `crc_fit()` is `capture_formula = ~ (source_1 + source_2 + source_3) * .latent + group_misclass * .latent`.
+
+In the example dataset, the outcome variable follows a zero-truncated Poisson distribution and depends only on group, so `outcome_dist = "ztpois"` and `outcome_formula = ~ group_misclass`.
+
+We fit the model.
+
+```{r}
+set.seed(42) # seed for reproducibility
+
+fit <- crc_fit(
+  data = crc_example,
+  captures = ~ source_1 + source_2 + source_3,
+  capture_formula = ~ (source_1 + source_2 + source_3) *
+    .latent +
+    group_misclass * .latent,
+  outcome = c(lower = "lower", upper = "upper"),
+  outcome_formula = ~ group_misclass,
+  outcome_dist = "ztpois",
+  misclass = list(group_misclass = list(matrix = crc_confusion)),
+  latent_classes = 2
+)
+fit
+```
+
+The `crc_fit()` function returns an object of class `"crc_fit"`, to which we can also apply a `summary()` method (omitted here).
+
+### Predictions
+
+Predictions of the population size and the outcome total are obtained with the `predict()` method. To obtain estimates for categories of the group variable and the latent classes, we specify `by = ~ group_misclass + .latent`. Here, after the misclassification correction, `group_misclass` refers to the true group.
+
+```{r}
+pred <- predict(fit, by = ~ group_misclass + .latent)
+summary(pred)
+```
+
+The estimated population size (`r format(round(pred$population_size), big.mark = ",")`) and outcome total (`r format(round(pred$outcome_total), big.mark = ",")`) are close to the true values (5,000 and 19,761). Notice that, in general, the labeling of latent classes does not have to match the class numbers in the table above.
+
 ## Funding
 
 Work on this package is supported by the OPUS 27 grant no. 2024/53/B/HS4/01580, funded by the National Science Centre in Poland.
 
 ## Use of AI Tools
 
-Some elements of the package were designed with the support of OpenAI Codex, Claude Code, and StatsClaw.
+Some elements of the package were designed with the support of Codex by OpenAI and Claude Code by Anthropic.
 
 ## References
+
+Baffour, B., Brown, J. J., and Smith, P. W. F. (2021). Latent class analysis for estimating an unknown population size -- with application to censuses. *Journal of Official Statistics*, *37*(3), 673–697. [https://doi.org/10.2478/jos-2021-0030](https://doi.org/10.2478/jos-2021-0030)
+
+Brännäs, K. (1992). Limited dependent Poisson regression. *Journal of the Royal Statistical Society. Series D (The Statistician)*, *41*(4), 413–423. [https://doi.org/10.2307/2349006](https://doi.org/10.2307/2349006)
 
 Struzik, A. (2026). [Estimation of job vacancy statistics under misclassification and missing data using capture-recapture](https://github.com/OJALAB/misclassCRC/blob/main/references/Struzik-RSS-2026.pdf). Royal Statistical Society 2026 International Conference, Bournemouth, United Kingdom.
