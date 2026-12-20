@@ -1,6 +1,6 @@
-# Print a Comprehensive Summary of a Capture-Recapture Model Fit
+# Print a Summary of a Capture-Recapture Model Fit
 
-Print a Comprehensive Summary of a Capture-Recapture Model Fit
+Print a Summary of a Capture-Recapture Model Fit
 
 ## Usage
 

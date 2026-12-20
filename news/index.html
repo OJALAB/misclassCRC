@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">misclassCRC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,8 +39,21 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.1" id="version-001">Version 0.0.1<a class="anchor" aria-label="anchor" href="#version-001"></a></h2>
-</div>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="misclasscrc-010">misclassCRC 0.1.0<a class="anchor" aria-label="anchor" href="#misclasscrc-010"></a></h2>
+<ul><li>Initial version of the package.</li>
+<li>
+<code><a href="../reference/crc_fit.html">crc_fit()</a></code> fits log-linear capture-recapture models to two or more linked data sources, with optional:
+<ul><li>latent classes,</li>
+<li>correction for misclassification of categorical covariates using known confusion matrices,</li>
+<li>a zero-truncated Poisson or negative binomial outcome that may be missing, right-censored, or interval-censored.</li>
+</ul></li>
+<li>Parameters are estimated with an EM algorithm, which can be tuned with <code>control</code> and monitored with <code>verbose</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> estimates the population size and the outcome total, either for the whole population or for subpopulations defined by categorical variables and latent classes.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> methods for fitted models and predictions.</li>
+<li>Example datasets <code>crc_example</code> and <code>crc_confusion</code>.</li>
+</ul></div>
   </main></div>
 
 
