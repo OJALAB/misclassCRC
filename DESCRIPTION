@@ -1,6 +1,6 @@
 Package: misclassCRC
 Title: Capture-Recapture Models with Latent Classes and Error Correction
-Version: 0.0.1
+Version: 0.1.0
 Authors@R: c(
     person(
         given = "Adam",

@@ -18,8 +18,8 @@
   {\large Preparation, model-matrix, initialization, E-step,
   capture-model M-step, outcome likelihood, outcome-model M-step,
   public fitting, prediction, printing, and summary interfaces,
-  user-facing documentation including the README, example datasets, and
-  simulation studies}
+  user-facing documentation including the README and the news file, example
+  datasets, and simulation studies}
 \end{center}
 
 \section{Preparation interface}
@@ -878,6 +878,41 @@ Rendering requires the installed package and takes about 30 seconds, most of
 which is spent in the EM algorithm. The text was proofread for spelling and
 for consistency with American English.
 
+\subsection{Version number and news file}
+
+The version in \texttt{DESCRIPTION} was raised from 0.0.1 to 0.1.0. This
+first minor version summarizes all features implemented so far. Every new
+feature will belong to a newer version, i.e., new features increase the minor
+version (0.2.0, 0.3.0, \ldots), while releases containing only bug fixes
+increase the patch version (0.1.1, \ldots).
+
+\texttt{NEWS.md} now contains a single entry with the heading
+\texttt{\# misclassCRC 0.1.0}, a format recognized by
+\texttt{utils::news()} and \texttt{pkgdown}. The entry states that this is the
+initial version of the package and briefly lists its user-facing features:
+
+\begin{itemize}
+  \item \texttt{crc\_fit()} for log-linear capture-recapture models with two
+  or more linked data sources and optional latent classes, misclassification
+  correction using known confusion matrices, and a zero-truncated Poisson or
+  negative binomial outcome that may be missing, right-censored, or
+  interval-censored;
+  \item the EM algorithm, which can be tuned with \texttt{control} and
+  monitored with \texttt{verbose};
+  \item \texttt{predict()} for the population size and the outcome total,
+  overall and for subpopulations defined by categorical variables and latent
+  classes;
+  \item \texttt{print()} and \texttt{summary()} methods for fitted models and
+  predictions;
+  \item the example datasets \texttt{crc\_example} and
+  \texttt{crc\_confusion}.
+\end{itemize}
+
+Internal implementation details and references are omitted from the entry;
+the references are given in \texttt{DESCRIPTION}, the README, and the help
+page of \texttt{crc\_fit()}. R's parser of \texttt{NEWS.md} files recognizes
+the heading as version 0.1.0 with one entry.
+
 \section{Example datasets}
 \label{sec:datasets}
 
@@ -1167,13 +1202,8 @@ has been extended and is covered by tests. The example datasets
 documented, and a simulation study confirms that the model recovers the true
 population size and outcome total for their data-generating mechanism.
 A README with installation instructions and a worked example based on these
-datasets is in place. Development should continue with the following main steps, in this order.
-Their details will be decided later.
-
-\begin{enumerate}
-  \item Write a vignette.
-  \item Fill in \texttt{NEWS.md}.
-\end{enumerate}
+datasets is in place. The package version has been set to 0.1.0, and
+\texttt{NEWS.md} summarizes the features of this version.
 
 The following smaller items remain open:
 
@@ -1190,6 +1220,7 @@ The following smaller items remain open:
 \end{itemize}
 
 EM updates must follow the accompanying paper and simulation implementation.
-The next development step is to write a vignette.
+The next development step is to write a vignette. Its details will be decided
+later.
 
 \end{document}

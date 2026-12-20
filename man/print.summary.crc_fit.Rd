@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.R
 \name{print.summary.crc_fit}
 \alias{print.summary.crc_fit}
-\title{Print a Comprehensive Summary of a Capture-Recapture
+\title{Print a Summary of a Capture-Recapture
 Model Fit}
 \usage{
 \method{print}{summary.crc_fit}(x, digits = max(3L, getOption("digits") - 3L), ...)
@@ -18,7 +18,7 @@ Model Fit}
 \code{x}, invisibly.
 }
 \description{
-Print a Comprehensive Summary of a Capture-Recapture
+Print a Summary of a Capture-Recapture
 Model Fit
 }
 \seealso{

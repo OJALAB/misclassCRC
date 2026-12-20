@@ -65,7 +65,7 @@ print.crc_fit <- function(
 
 }
 
-#' Print a Comprehensive Summary of a Capture-Recapture
+#' Print a Summary of a Capture-Recapture
 #' Model Fit
 #' 
 #' 

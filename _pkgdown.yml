@@ -8,3 +8,23 @@ template:
   theme-dark: github-dark
   bslib:
     primary: "#2c3e50"
+
+reference:
+- title: Model fitting
+  desc: Fit capture-recapture models and inspect the fitted object.
+  contents:
+  - crc_fit
+  - print.crc_fit
+  - summary.crc_fit
+  - print.summary.crc_fit
+- title: Prediction
+  desc: Estimate the population size and the outcome total, overall or by subpopulation.
+  contents:
+  - predict.crc_fit
+  - print.crc_pred
+  - summary.crc_pred
+  - print.summary.crc_pred
+- title: Datasets
+  desc: Confusion matrix and simulated data.
+  contents:
+  - has_keyword("datasets")
